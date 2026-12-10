@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#6C3BFF</color>
-    <color name="ic_launcher_background">#6C3BFF</color>
+    <!-- Twin palette: cobalt = this phone, pink = the twin, white lens = what they share -->
+    <color name="cobalt">#3D4BFF</color>
+    <color name="pink">#FF4F9A</color>
+    <color name="navy">#15164A</color>
+    <color name="live">#1DB97A</color>
+    <color name="paper">#F4F5FF</color>
+    <color name="ink">#15164A</color>
+    <color name="sub">#5A5C86</color>
+    <color name="mist">#DADCF5</color>
+    <color name="card">#FFFFFF</color>
+    <color name="lens">#FFFFFF</color>
+    <color name="ic_launcher_background">#15164A</color>
 </resources>

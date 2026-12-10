@@ -19,8 +19,10 @@ import java.util.concurrent.TimeUnit
 
 object Sender {
     private const val TAG = "Twinbuzz.Sender"
+    /** ntfy converts bigger messages into attachments; stay below. */
+    private const val MAX_BODY = 3900
     private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newSingleThreadExecutor() // keeps messages in order (icon before its notification)
     private val textPlain = "text/plain; charset=utf-8".toMediaType()
 
     fun topicUrl(code: String) = Prefs.serverUrl.trimEnd('/') + "/" + Pairing.topic(code)
@@ -36,6 +38,31 @@ object Sender {
                 if (!post(url, body)) SendWorker.enqueue(appCtx, url, body)
             } catch (e: Exception) {
                 Log.w(TAG, "send failed", e)
+            }
+        }
+    }
+
+    /** Sends [pkg]'s icon once per pairing, shrinking it until the message fits. Queued before the notification. */
+    fun sendIconIfNeeded(ctx: Context, pkg: String, appLabel: String) {
+        if (Prefs.iconSent(pkg)) return
+        val code = Prefs.code ?: return
+        val appCtx = ctx.applicationContext
+        executor.execute {
+            try {
+                if (Prefs.iconSent(pkg)) return@execute
+                val key = Pairing.key(code)
+                for ((px, q) in listOf(72 to 75, 64 to 60, 56 to 50, 48 to 40)) {
+                    val b64 = Icons.encode(appCtx, pkg, px, q) ?: return@execute
+                    val p = Payload(type = "i", from = Prefs.deviceId, deviceName = Prefs.deviceName,
+                        pkg = pkg, appLabel = appLabel, icon = b64)
+                    val body = Crypto.encrypt(key, p.toJson(maxBytes = Int.MAX_VALUE))
+                    if (body.length <= MAX_BODY) {
+                        if (post(topicUrl(code), body)) Prefs.markIconSent(pkg)
+                        return@execute
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "icon send failed", e)
             }
         }
     }

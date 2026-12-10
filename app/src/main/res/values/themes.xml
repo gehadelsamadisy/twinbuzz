@@ -1,6 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Twinbuzz" parent="Theme.Material3.DayNight">
-        <item name="colorPrimary">@color/brand</item>
+    <style name="Theme.Twinbuzz" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/cobalt</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/pink</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="colorSurface">@color/paper</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/sub</item>
+    </style>
+
+    <style name="Tb.Wordmark" parent="">
+        <item name="android:fontFamily">@font/unbounded</item>
+        <item name="android:fontVariationSettings">'wght' 700</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="Tb.Heading" parent="Tb.Wordmark">
+        <item name="android:fontVariationSettings">'wght' 500</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="Tb.Body" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="Tb.Caption" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/sub</item>
+    </style>
+    <style name="Tb.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="backgroundTint">@color/cobalt</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="cornerRadius">26dp</item>
+    </style>
+    <style name="Tb.Button.Outline" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/cobalt</item>
+        <item name="strokeColor">@color/cobalt</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="backgroundTint">@color/card</item>
+    </style>
+    <style name="Tb.Chip" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">34dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textColor">@color/cobalt</item>
+        <item name="strokeColor">@color/cobalt</item>
+        <item name="strokeWidth">1.2dp</item>
+        <item name="cornerRadius">17dp</item>
+        <item name="backgroundTint">@color/card</item>
     </style>
 </resources>

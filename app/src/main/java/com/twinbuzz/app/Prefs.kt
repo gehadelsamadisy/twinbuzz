@@ -17,6 +17,20 @@ object Prefs {
         get() = sp.getString("code", null)
         set(v) = sp.edit().putString("code", v).apply()
 
+    /** Name of the paired phone, learned from its hello message. Null = not confirmed yet. */
+    var twinName: String?
+        get() = sp.getString("twin_name", null)
+        set(v) = sp.edit().putString("twin_name", v).apply()
+
+    /** Unix seconds when the current pairing started; first connection fetches messages from then on. */
+    var pairedAt: Long
+        get() = sp.getLong("paired_at", 0L)
+        set(v) = sp.edit().putLong("paired_at", v).apply()
+
+    var lastBuzzAt: Long
+        get() = sp.getLong("last_buzz_at", 0L)
+        set(v) = sp.edit().putLong("last_buzz_at", v).apply()
+
     var enabled: Boolean
         get() = sp.getBoolean("enabled", true)
         set(v) = sp.edit().putBoolean("enabled", v).apply()
@@ -52,5 +66,28 @@ object Prefs {
     fun addSeenApp(pkg: String) {
         val s = seenApps
         if (pkg !in s) sp.edit().putStringSet("seen", HashSet(s + pkg)).apply()
+    }
+
+    /** Apps whose icon the twin already has (reset on every new pairing). */
+    fun iconSent(pkg: String) = pkg in (sp.getStringSet("icons_sent", null) ?: emptySet())
+    fun markIconSent(pkg: String) {
+        val s = sp.getStringSet("icons_sent", null)?.toSet() ?: emptySet()
+        sp.edit().putStringSet("icons_sent", HashSet(s + pkg)).apply()
+    }
+
+    /** Start a fresh pairing with [newCode]. */
+    fun pair(newCode: String, twin: String?) {
+        sp.edit()
+            .putString("code", newCode)
+            .putString("twin_name", twin)
+            .putLong("paired_at", System.currentTimeMillis() / 1000 - 5)
+            .remove("last_msg_id")
+            .remove("icons_sent")
+            .apply()
+    }
+
+    fun unpair() {
+        sp.edit().remove("code").remove("twin_name").remove("last_msg_id")
+            .remove("icons_sent").remove("paired_at").remove("last_buzz_at").apply()
     }
 }

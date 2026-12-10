@@ -154,7 +154,9 @@ class ReceiverService : Service() {
                 continue
             }
             val key = Pairing.key(code)
-            val since = Prefs.lastMsgId
+            // Resume after the last message seen; on a fresh pairing, start from the pairing moment
+            // so the twin's hello isn't missed if it arrived before we connected.
+            val since = Prefs.lastMsgId ?: Prefs.pairedAt.takeIf { it > 0 }?.toString()
             val url = Sender.topicUrl(code) + "/json" + (if (since != null) "?since=$since" else "")
             try {
                 state = "connecting"
@@ -194,6 +196,36 @@ class ReceiverService : Service() {
         val p = Payload.fromJson(plain) ?: return
         if (p.from == Prefs.deviceId) return // our own message coming back
         if (System.currentTimeMillis() - p.time > TimeUnit.HOURS.toMillis(12)) return
-        Notifs.showMirrored(this, p)
+        handle(p)
+    }
+
+    private fun handle(p: Payload) {
+        when (p.type) {
+            "n", "t" -> {
+                Notifs.showMirrored(this, p)
+                Prefs.lastBuzzAt = System.currentTimeMillis()
+                Events.buzz()
+            }
+            "i" -> if (p.pkg.isNotEmpty() && p.icon.isNotEmpty()) Icons.save(this, p.pkg, p.icon)
+            "h" -> { // twin just scanned our QR (or typed our code): learn its name and answer
+                Prefs.twinName = p.deviceName
+                Sender.send(this, Payload(type = "ha", from = Prefs.deviceId, deviceName = Prefs.deviceName))
+                Events.paired(p.deviceName)
+            }
+            "ha" -> {
+                Prefs.twinName = p.deviceName
+                Events.paired(p.deviceName)
+            }
+            "a" -> { // twin pressed a button on its copy: press it on the original here
+                val ok = NotiListenerService.runAction(p.key, p.idx, p.reply)
+                Sender.send(this, Payload(type = "r", from = Prefs.deviceId, deviceName = Prefs.deviceName,
+                    key = p.key, ok = ok))
+            }
+            "r" -> if (!p.ok) Notifs.markFailed(this, p) // same sender + key as the mirrored copy
+        }
+        // keep the twin's name fresh if it was renamed
+        if (p.type in setOf("n", "t") && Prefs.twinName != null && Prefs.twinName != p.deviceName) {
+            Prefs.twinName = p.deviceName
+        }
     }
 }

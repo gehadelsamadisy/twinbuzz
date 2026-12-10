@@ -1,32 +1,29 @@
 # Twinbuzz
 
-Mirrors notifications between two Android phones over any network, usually within about a second.
-Free: it uses the public [ntfy.sh](https://ntfy.sh) relay, and everything is end-to-end encrypted with your pair code.
+Mirrors notifications between two Android phones over any network, usually within a second.
+You can reply from either phone: the buttons of the original notification (Reply, Mark as read…) work on the copy too.
+Free: it uses the public [ntfy.sh](https://ntfy.sh) relay, and everything is end-to-end encrypted.
 
-## Install (on each phone)
-1. Open this repo's **Releases** page in the phone browser (signed in to GitHub) and download `Twinbuzz.apk`.
-2. Open it and allow "Install unknown apps" for your browser if asked.
+## Install (each phone)
+Open this repo's **Releases** page on the phone (signed in to GitHub), download `Twinbuzz.apk`, open it.
 
-## Set up (on each phone)
-1. Open Twinbuzz and tap **Grant notification access**, then turn on Twinbuzz.
-   - If Android says **"Restricted setting"**: Settings → Apps → Twinbuzz → ⋮ (top right) → **Allow restricted settings**, then try again.
-2. Tap **Allow showing notifications**.
-3. Tap **Allow unrestricted battery**. On Xiaomi also enable **Autostart**; on Samsung set the battery mode to **Unrestricted**.
+## Set up (each phone)
+Open Twinbuzz and tap **Allow** on each step.
+- **Read notifications**: if Android says "Restricted setting", go to Settings → Apps → Twinbuzz → ⋮ → **Allow restricted settings**, then try again.
+- **Run in the background**: on Xiaomi also enable Autostart; on Samsung set battery to Unrestricted.
 
 ## Pair
-- Phone 1: **Create pair code** → note the code (for example `K7QM-X2PD-9WFA`).
-- Phone 2: **Enter pair code** → type it.
-- On either phone, tap **Send test notification**: it should appear on the other one.
-
-## Options
-- **Choose apps to forward**: untick noisy apps (apps show up after their first notification).
-- **Device name**: shown as "from …" on the other phone.
-- **Server**: defaults to `https://ntfy.sh`. Point both phones at your own ntfy server if you hit the free limits.
+Phone 1: **Show my QR code**. Phone 2: **Scan a QR code**. Both show "Paired with …".
+No camera? Tap **Type a code instead** and type the code shown under the QR.
 
 ## How it works
-Notification → encrypted on the phone (AES-256-GCM, key derived from the pair code) → POST to `ntfy.sh/<topic derived from the code>` → the other phone holds an open stream to that topic → decrypts → shows it.
-Ongoing notifications (music, downloads), group summaries and Twinbuzz's own notifications are never forwarded.
+Notification → encrypted on the phone (AES-256-GCM, key from the pairing code) → `ntfy.sh/<topic derived from the code>` → the twin holds an open stream to that topic → decrypts → shows it with the original app's icon.
+Buttons on the copy send the press back; the original phone presses the same button on the real notification.
+App icons are sent once per app; ongoing notifications (music, downloads) and Twinbuzz's own are never forwarded.
 
 ## Build
-GitHub Actions builds the app on every push to `main` (`.github/workflows/build.yml`) and publishes the APK as a Release.
-For updates to install over older versions, set these repo secrets once: `KEYSTORE_B64`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS`.
+GitHub Actions builds on every push to `main` and publishes the APK as a Release.
+Repo secrets for signing: `KEYSTORE_B64`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS`.
+
+## Licences
+Libraries: AndroidX, Material Components, OkHttp, ZXing, zxing-android-embedded (Apache 2.0). Font: Unbounded (SIL OFL 1.1, see `licenses/`).
