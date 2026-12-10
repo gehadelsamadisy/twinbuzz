@@ -140,7 +140,7 @@
                     android:gravity="center_vertical"
                     android:minHeight="56dp"
                     android:orientation="horizontal">
-                    <TextView style="@style/Tb.Body" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Forward this phone's notifications" />
+                    <TextView style="@style/Tb.Body" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Forward this phone\'s notifications" />
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swForward"
                         android:layout_width="wrap_content"
