@@ -79,9 +79,72 @@ object Notifs {
     }
 
     fun cancel(ctx: Context, id: Int) {
-        shown.remove(id)
+        val s = shown.remove(id)
         NotificationManagerCompat.from(ctx).cancel(id)
+        if (s != null) postSummary(ctx, s.p, excludeId = id)
     }
+
+    /** One group per source app (and per twin): all WhatsApp copies together, all Instagram ones together… */
+    private fun groupKey(p: Payload) = "tb:" + p.from + ":" + p.pkg.ifEmpty { "twinbuzz" }
+
+    /**
+     * The group's summary row: app icon, app name and the latest lines. Built from what is really
+     * on screen, so swiped-away copies drop out. Removed when the group is empty.
+     */
+    private fun postSummary(ctx: Context, p: Payload, excludeId: Int = 0, includeId: Int = 0) {
+        val group = groupKey(p)
+        val summaryId = group.hashCode()
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val members = try {
+            nm.activeNotifications.filter {
+                it.id != excludeId && it.id != summaryId && it.notification.group == group
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+        // the copy just posted may not be listed yet: count it anyway
+        val justPosted = includeId != 0 && members.none { it.id == includeId }
+        val count = members.size + (if (justPosted) 1 else 0)
+        // forget copies the user already dismissed
+        val active = members.map { it.id }.toSet()
+        shown.keys.removeAll { it != excludeId && it != includeId && groupKeyOf(it) == group && it !in active }
+
+        if (count == 0) {
+            NotificationManagerCompat.from(ctx).cancel(summaryId)
+            return
+        }
+        if (!canPost(ctx)) return
+        val appLabel = p.appLabel.ifEmpty { "Twinbuzz" }
+        val inbox = NotificationCompat.InboxStyle().setSummaryText(p.deviceName)
+        if (justPosted) inbox.addLine(listOf(p.title, p.text).filter { it.isNotEmpty() }.joinToString(": "))
+        members.sortedByDescending { it.postTime }.take(if (justPosted) 5 else 6).forEach { sbn ->
+            val ex = sbn.notification.extras
+            val t = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+            val x = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            inbox.addLine(listOf(t, x).filter { it.isNotEmpty() }.joinToString(": "))
+        }
+        val density = ctx.resources.displayMetrics.density
+        val summary = NotificationCompat.Builder(ctx, CH_MIRRORED)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setColor(ContextCompat.getColor(ctx, R.color.cobalt))
+            .setLargeIcon(Icons.badged(ctx, p.pkg, (64 * density).toInt()))
+            .setContentTitle(appLabel)
+            .setContentText(if (count == 1) "1 notification" else "$count notifications")
+            .setSubText("$appLabel · ${p.deviceName}")
+            .setStyle(inbox)
+            .setGroup(group)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN) // only the new copy buzzes
+            .setAutoCancel(true)
+            .setContentIntent(openIntent(ctx, p, summaryId))
+            .build()
+        try {
+            NotificationManagerCompat.from(ctx).notify(summaryId, summary)
+        } catch (e: SecurityException) {
+        }
+    }
+
+    private fun groupKeyOf(id: Int): String? = shown[id]?.p?.let { groupKey(it) }
 
     private fun post(ctx: Context, id: Int, alert: Boolean) {
         if (!canPost(ctx)) return
@@ -116,6 +179,8 @@ object Notifs {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openIntent(ctx, p, id))
+            .setGroup(groupKey(p))
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
 
         // Android 11+: a conversation shortcut puts the app icon big on the left with our badge on it.
         shortcutFor(ctx, p, appLabel, iconBmp)?.let { b.setShortcutId(it) }
@@ -131,7 +196,9 @@ object Notifs {
             NotificationManagerCompat.from(ctx).notify(id, b.build())
         } catch (e: SecurityException) {
             // permission revoked between the check and the call
+            return
         }
+        postSummary(ctx, p, includeId = id)
     }
 
     private fun action(ctx: Context, p: Payload, id: Int, i: Int, a: Act): NotificationCompat.Action {
