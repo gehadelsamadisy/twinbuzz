@@ -207,6 +207,7 @@ object Notifs {
             .putExtra(ActionReceiver.EXTRA_KEY, p.key)
             .putExtra(ActionReceiver.EXTRA_IDX, i)
             .putExtra(ActionReceiver.EXTRA_INPUT, a.input)
+            .putExtra(ActionReceiver.EXTRA_TO, p.from)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (a.input) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE)
         val pi = PendingIntent.getBroadcast(ctx, id * 8 + i, intent, flags)

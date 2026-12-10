@@ -8,8 +8,10 @@ data class Act(val title: String, val input: Boolean, val label: String)
 
 /**
  * What travels (encrypted) between the phones.
- * type: n = notification, t = test, i = app icon, h = hello (pairing), ha = hello answer,
- *       a = run an action on the original, r = result of that action
+ * type: n = notification, t = test, i = app icon, h = hello (joined), ha = hello answer,
+ *       a = run an action on the original, r = result of that action,
+ *       j = join my group (code), rk = new group code (key = removed device), rm = you were removed, lv = leaving
+ * to:   device id this message is for; empty = everyone in the group
  */
 data class Payload(
     val type: String,
@@ -26,6 +28,9 @@ data class Payload(
     val reply: String = "",
     val ok: Boolean = true,
     val icon: String = "",
+    val to: String = "",
+    val kind: String = "",
+    val code: String = "",
 ) {
     /** ntfy turns messages over 4096 bytes into attachments, so keep the encrypted body well under that. */
     fun toJson(maxBytes: Int = 2800): String {
@@ -49,6 +54,9 @@ data class Payload(
             if (reply.isNotEmpty()) o.put("reply", reply.take(1000))
             if (!ok) o.put("ok", false)
             if (icon.isNotEmpty()) o.put("icon", icon)
+            if (to.isNotEmpty()) o.put("to", to)
+            if (kind.isNotEmpty()) o.put("kind", kind)
+            if (code.isNotEmpty()) o.put("code", code)
             val json = o.toString()
             if (json.toByteArray(Charsets.UTF_8).size <= maxBytes || body.isEmpty()) return json
             body = body.take((body.length * 0.8).toInt()).trimEnd() + "…"
@@ -80,6 +88,9 @@ data class Payload(
                 reply = o.optString("reply"),
                 ok = o.optBoolean("ok", true),
                 icon = o.optString("icon"),
+                to = o.optString("to"),
+                kind = o.optString("kind"),
+                code = o.optString("code"),
             )
         } catch (e: Exception) {
             null

@@ -21,17 +21,27 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 class QrActivity : AppCompatActivity(), Events.Listener {
 
     private var pulse: ObjectAnimator? = null
+    /** True when this screen adds a device to an existing group (nothing to undo on cancel). */
+    private var inGroup = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_qr)
 
-        // Reuse a pending code (QR re-opened before anyone scanned), otherwise start fresh.
-        val code = Prefs.code?.takeIf { Prefs.twinName == null } ?: Pairing.newCode().also { Prefs.pair(it, null) }
+        // In a group: show the group code so a new device can join.
+        // Otherwise reuse a pending code (QR re-opened before anyone scanned) or start fresh.
+        inGroup = Prefs.code != null && Prefs.twinName != null
+        val code = when {
+            inGroup -> Prefs.code!!
+            Prefs.code != null && Prefs.twinName == null -> Prefs.code!!
+            else -> Pairing.newCode().also { Prefs.pair(it, null) }
+        }
         ReceiverService.start(this)
         ReceiverService.reconnect()
 
-        findViewById<ImageView>(R.id.qr).setImageBitmap(qrBitmap(PairLink.build(code, Prefs.deviceName)))
+        findViewById<ImageView>(R.id.qr).setImageBitmap(
+            qrBitmap(PairLink.build(code, Prefs.deviceName, Prefs.KIND, Prefs.deviceId, group = inGroup))
+        )
         findViewById<TextView>(R.id.code).text = code.replace("-", " ")
 
         pulse = ObjectAnimator.ofFloat(findViewById<View>(R.id.pulse), "alpha", 1f, 0.3f).apply {
@@ -50,7 +60,7 @@ class QrActivity : AppCompatActivity(), Events.Listener {
     override fun onResume() {
         super.onResume()
         Events.add(this)
-        if (Prefs.twinName != null) onPaired(Prefs.twinName!!)
+        if (!inGroup && Prefs.twinName != null && Prefs.hasDevices) onPaired(Prefs.twinName!!)
     }
 
     override fun onPause() {
@@ -64,12 +74,12 @@ class QrActivity : AppCompatActivity(), Events.Listener {
     }
 
     override fun onPaired(twin: String) {
-        Toast.makeText(this, "Paired with $twin", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (inGroup) "Added $twin" else "Paired with $twin", Toast.LENGTH_SHORT).show()
         finish()
     }
 
     private fun cancel() {
-        if (Prefs.twinName == null) {
+        if (!inGroup && !Prefs.hasDevices) {
             Prefs.unpair()
             ReceiverService.stop(this)
         }

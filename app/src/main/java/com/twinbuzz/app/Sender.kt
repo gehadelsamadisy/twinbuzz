@@ -29,7 +29,11 @@ object Sender {
 
     /** Encrypts and posts off the main thread; if offline, WorkManager retries when the network is back. */
     fun send(ctx: Context, payload: Payload) {
-        val code = Prefs.code ?: return
+        sendOn(ctx, Prefs.code ?: return, payload)
+    }
+
+    /** Same, but on the channel of [code] (used to bring a new device into the group). */
+    fun sendOn(ctx: Context, code: String, payload: Payload) {
         val appCtx = ctx.applicationContext
         executor.execute {
             try {

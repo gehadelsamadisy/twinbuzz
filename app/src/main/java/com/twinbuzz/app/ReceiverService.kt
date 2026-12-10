@@ -200,6 +200,14 @@ class ReceiverService : Service() {
     }
 
     private fun handle(p: Payload) {
+        val me = Prefs.deviceId
+        if (p.to.isNotEmpty() && p.to != me) return // addressed to another device in the group
+
+        // Anyone talking in the group is a member: remember / refresh it (also migrates older pairs).
+        if (p.type != "lv" && p.type != "rm" && Prefs.upsertDevice(p.from, p.deviceName, p.kind)) {
+            if (p.type != "h") Events.paired(p.deviceName)
+        }
+
         when (p.type) {
             "n", "t" -> {
                 Notifs.showMirrored(this, p)
@@ -207,25 +215,40 @@ class ReceiverService : Service() {
                 Events.buzz()
             }
             "i" -> if (p.pkg.isNotEmpty() && p.icon.isNotEmpty()) Icons.save(this, p.pkg, p.icon)
-            "h" -> { // twin just scanned our QR (or typed our code): learn its name and answer
-                Prefs.twinName = p.deviceName
-                Sender.send(this, Payload(type = "ha", from = Prefs.deviceId, deviceName = Prefs.deviceName))
+            "h" -> { // a device joined: answer so it learns about us
+                Sender.send(this, Payload(type = "ha", from = me, deviceName = Prefs.deviceName,
+                    kind = Prefs.KIND, to = p.from))
                 Events.paired(p.deviceName)
             }
-            "ha" -> {
-                Prefs.twinName = p.deviceName
-                Events.paired(p.deviceName)
+            "ha" -> Events.paired(p.deviceName)
+            "j" -> { // a group member scanned our QR: move into its group
+                val code = Pairing.normalize(p.code) ?: return
+                Prefs.pair(code, p.deviceName)
+                Group.hello(this)
+                reconnectNow()
             }
-            "a" -> { // twin pressed a button on its copy: press it on the original here
+            "rk" -> { // a device was removed: same group, new code
+                val code = Pairing.normalize(p.code) ?: return
+                if (p.key.isNotEmpty()) Prefs.removeDevice(p.key)
+                Prefs.rekey(code)
+                reconnectNow()
+                Events.changed()
+            }
+            "rm" -> { // we were removed from the group
+                Prefs.unpair()
+                Events.changed()
+                stopSelf()
+            }
+            "lv" -> {
+                Prefs.removeDevice(p.from)
+                Events.changed()
+            }
+            "a" -> { // someone pressed a button on its copy: press it on the original here
                 val ok = NotiListenerService.runAction(p.key, p.idx, p.reply)
-                Sender.send(this, Payload(type = "r", from = Prefs.deviceId, deviceName = Prefs.deviceName,
-                    key = p.key, ok = ok))
+                Sender.send(this, Payload(type = "r", from = me, deviceName = Prefs.deviceName,
+                    key = p.key, ok = ok, to = p.from))
             }
             "r" -> if (!p.ok) Notifs.markFailed(this, p) // same sender + key as the mirrored copy
-        }
-        // keep the twin's name fresh if it was renamed
-        if (p.type in setOf("n", "t") && Prefs.twinName != null && Prefs.twinName != p.deviceName) {
-            Prefs.twinName = p.deviceName
         }
     }
 }

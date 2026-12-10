@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity(), Events.Listener {
     private val scanner = registerForActivityResult(ScanContract()) { result ->
         val text = result.contents ?: return@registerForActivityResult
         val link = PairLink.parse(text)
-        if (link == null) toast("That's not a Twinbuzz code") else pairWith(link.first, link.second)
+        if (link == null) toast("That's not a Twinbuzz code") else onScanned(link)
     }
 
     private lateinit var twin: TwinView
@@ -62,7 +62,9 @@ class MainActivity : AppCompatActivity(), Events.Listener {
         }
         step(R.id.stepBattery).allow.setOnClickListener { askBatteryExemption() }
 
-        setting(R.id.rowApps, "Apps to forward") { chooseApps() }
+        setting(R.id.rowApps, "Apps to forward") { startActivity(Intent(this, AppsActivity::class.java)) }
+        setting(R.id.rowDevices, "Devices") { startActivity(Intent(this, DevicesActivity::class.java)) }
+        setting(R.id.rowAdd, "Add a device") { addDevice() }
         setting(R.id.rowName, "This phone's name") {
             askText("This phone's name", Prefs.deviceName) { v -> if (v.isNotEmpty()) Prefs.deviceName = v }
         }
@@ -75,15 +77,7 @@ class MainActivity : AppCompatActivity(), Events.Listener {
         }
 
         click(R.id.btnShowQr) { startActivity(Intent(this, QrActivity::class.java)) }
-        click(R.id.btnScan) {
-            scanner.launch(
-                ScanOptions()
-                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                    .setPrompt("Scan the code on your other phone")
-                    .setBeepEnabled(false)
-                    .setOrientationLocked(false)
-            )
-        }
+        click(R.id.btnScan) { scan() }
         click(R.id.btnType) {
             askText("Code from your other phone", "", InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) { input ->
                 val code = Pairing.normalize(input)
@@ -91,15 +85,16 @@ class MainActivity : AppCompatActivity(), Events.Listener {
             }
         }
         click(R.id.btnTest) { sendTest() }
-        twin.setOnClickListener { if (Prefs.code != null) sendTest() }
+        twin.setOnClickListener {
+            if (Prefs.code != null) startActivity(Intent(this, DevicesActivity::class.java))
+        }
         swForward.setOnCheckedChangeListener { _, checked -> Prefs.enabled = checked }
         click(R.id.btnUnpair) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Unpair?")
                 .setMessage("This phone stops sending and receiving until you pair again.")
                 .setPositiveButton("Unpair") { _, _ ->
-                    Prefs.unpair()
-                    ReceiverService.stop(this)
+                    Group.leave(this)
                     refresh()
                 }
                 .setNegativeButton("Cancel", null)
@@ -122,8 +117,10 @@ class MainActivity : AppCompatActivity(), Events.Listener {
 
     override fun onPaired(twin: String) {
         refresh()
-        toast("Paired with $twin")
+        if (twin.isNotEmpty()) toast("Paired with $twin")
     }
+
+    override fun onChanged() = refresh()
 
     override fun onBuzz() {
         twin.flash()
@@ -145,6 +142,8 @@ class MainActivity : AppCompatActivity(), Events.Listener {
             twinName == null -> "Connecting…"
             else -> twinName
         }
+        val devices = Prefs.devices()
+        findViewById<TextView>(R.id.twinCaption).text = if (devices.size > 1) "Your devices" else "Your twin"
 
         // Steps, numbered in order of what's shown
         var n = 0
@@ -187,16 +186,51 @@ class MainActivity : AppCompatActivity(), Events.Listener {
             settingValue(R.id.rowApps, appsSummary())
             settingValue(R.id.rowName, Prefs.deviceName)
             settingValue(R.id.rowServer, Uri.parse(Prefs.serverUrl).host ?: Prefs.serverUrl)
+            settingValue(R.id.rowDevices, if (devices.size == 1) "1 other" else "${devices.size} others")
+            settingValue(R.id.rowAdd, "")
         }
     }
 
     private fun pairWith(code: String, twinName: String?) {
-        Prefs.pair(code, twinName)
-        ReceiverService.start(this)
-        ReceiverService.reconnect()
-        Sender.send(this, Payload(type = "h", from = Prefs.deviceId, deviceName = Prefs.deviceName))
+        Group.joinCode(this, code, twinName)
         refresh()
         if (twinName != null) toast("Paired with $twinName")
+    }
+
+    private fun scan() {
+        scanner.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt("Scan the code on the other device")
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+        )
+    }
+
+    private fun onScanned(link: Link) {
+        when (Group.onScan(this, link)) {
+            Group.ScanResult.JOINED -> { refresh(); toast("Paired with ${link.name}") }
+            Group.ScanResult.BROUGHT_IN -> toast("Adding ${link.name}…")
+            Group.ScanResult.SAME_GROUP -> toast("${link.name} is already in your group")
+            Group.ScanResult.NEEDS_CONFIRM -> MaterialAlertDialogBuilder(this)
+                .setTitle("Join ${link.name}'s group?")
+                .setMessage("This phone leaves its current group.")
+                .setPositiveButton("Join") { _, _ ->
+                    Group.leave(this)
+                    pairWith(link.code, link.name)
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+    }
+
+    private fun addDevice() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Add a device")
+            .setItems(arrayOf("Show my QR code", "Scan a QR code")) { _, which ->
+                if (which == 0) startActivity(Intent(this, QrActivity::class.java)) else scan()
+            }
+            .show()
     }
 
     private fun sendTest() {
@@ -219,40 +253,8 @@ class MainActivity : AppCompatActivity(), Events.Listener {
     }
 
     private fun appsSummary(): String {
-        val muted = Prefs.mutedApps.intersect(Prefs.seenApps).size
+        val muted = (Prefs.mutedApps - Filters.DEFAULT_MUTED).size
         return if (muted == 0) "All" else "All but $muted"
-    }
-
-    private fun chooseApps() {
-        val pm = packageManager
-        val apps = Prefs.seenApps.map { pkg ->
-            val label = try {
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            } catch (e: PackageManager.NameNotFoundException) {
-                pkg
-            }
-            pkg to label
-        }.sortedBy { it.second.lowercase() }
-
-        if (apps.isEmpty()) {
-            toast("Apps show up here after their first notification")
-            return
-        }
-        val muted = Prefs.mutedApps
-        val checked = BooleanArray(apps.size) { apps[it].first !in muted }
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Apps to forward")
-            .setMultiChoiceItems(apps.map { it.second }.toTypedArray(), checked) { _, which, isChecked ->
-                checked[which] = isChecked
-            }
-            .setPositiveButton("Save") { _, _ ->
-                val listed = apps.map { it.first }.toSet()
-                val newlyMuted = apps.filterIndexed { i, _ -> !checked[i] }.map { it.first }
-                Prefs.mutedApps = (muted - listed) + newlyMuted
-                refresh()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     private fun askBatteryExemption() {

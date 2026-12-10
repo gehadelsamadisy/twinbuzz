@@ -9,6 +9,7 @@ object Events {
     interface Listener {
         fun onPaired(twin: String) {}
         fun onBuzz() {}
+        fun onChanged() {}
     }
 
     private val listeners = CopyOnWriteArraySet<Listener>()
@@ -19,4 +20,5 @@ object Events {
 
     fun paired(twin: String) = main.post { listeners.forEach { it.onPaired(twin) } }
     fun buzz() = main.post { listeners.forEach { it.onBuzz() } }
+    fun changed() = main.post { listeners.forEach { it.onChanged() } }
 }

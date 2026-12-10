@@ -12,6 +12,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val EXTRA_KEY = "key"
         const val EXTRA_IDX = "idx"
         const val EXTRA_INPUT = "input"
+        const val EXTRA_TO = "to"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -23,7 +24,8 @@ class ActionReceiver : BroadcastReceiver() {
 
         Sender.send(
             context,
-            Payload(type = "a", from = Prefs.deviceId, deviceName = Prefs.deviceName, key = key, idx = idx, reply = reply)
+            Payload(type = "a", from = Prefs.deviceId, deviceName = Prefs.deviceName, key = key, idx = idx, reply = reply,
+                to = intent.getStringExtra(EXTRA_TO).orEmpty())
         )
         if (reply.isNotEmpty()) Notifs.addReply(context, id, reply) else Notifs.cancel(context, id)
     }
