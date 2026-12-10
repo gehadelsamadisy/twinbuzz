@@ -7,3 +7,7 @@ secrets/
 *.jks
 *.keystore
 *.apk
+bin/
+obj/
+out/
+*.user

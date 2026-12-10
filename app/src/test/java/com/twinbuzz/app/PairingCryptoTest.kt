@@ -35,6 +35,15 @@ class PairingCryptoTest {
         assertTrue(!k1.contentEquals(Pairing.key("AAAA-BBBB-CCCD")))
     }
 
+    /** Same values are asserted by the Windows tests (windows/Twinbuzz.Tests), so both sides speak the same channel. */
+    @Test fun sharedVectorMatchesWindows() {
+        assertEquals("tb9043147b11638488b224e88f993060", Pairing.topic("K7QM-X2PD-9WFA"))
+        assertEquals(
+            "16459c3c931bbfbbaa03c1a0b095a5a1bfd3615b6ddcc50066ea308e121e9580",
+            Pairing.key("K7QM-X2PD-9WFA").joinToString("") { "%02x".format(it) }
+        )
+    }
+
     @Test fun encryptDecryptRoundTrip() {
         val key = Pairing.key("K7QM-X2PD-9WFA")
         val msg = "WhatsApp · Ahmed: مرحبا 👋"

@@ -1,4 +1,4 @@
-name: Build APK
+name: Build
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,8 +52,40 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Twinbuzz
+          name: Twinbuzz-android
           path: Twinbuzz.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Unit tests
+        run: dotnet test windows/Twinbuzz.Tests -c Release
+
+      - name: Build Twinbuzz.exe
+        run: >
+          dotnet publish windows/Twinbuzz.Desktop -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:Version=1.0.${{ github.run_number }}
+          -o out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Twinbuzz-windows
+          path: out/Twinbuzz.exe
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -61,5 +93,7 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Twinbuzz 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: Twinbuzz.apk
+          files: |
+            Twinbuzz.apk
+            Twinbuzz.exe
           make_latest: true

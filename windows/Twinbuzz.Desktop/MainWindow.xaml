@@ -1,0 +1,100 @@
+<Window x:Class="Twinbuzz.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Twinbuzz" Width="400" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Paper}"
+        Foreground="{StaticResource Navy}" FontFamily="Segoe UI" FontSize="14"
+        UseLayoutRounding="True">
+  <StackPanel Margin="28,24,28,24">
+
+    <!-- Hero: this PC (cobalt) + the group (pink), white lens where they meet -->
+    <Grid HorizontalAlignment="Center" Margin="0,4,0,0">
+      <Canvas Width="220" Height="124">
+        <Ellipse Canvas.Left="10" Canvas.Top="2" Width="120" Height="120" Fill="{StaticResource Cobalt}" />
+        <Ellipse x:Name="TwinDisc" Canvas.Left="90" Canvas.Top="2" Width="120" Height="120" Fill="{StaticResource Pink}" />
+        <Ellipse x:Name="TwinSlot" Canvas.Left="91" Canvas.Top="3" Width="118" Height="118"
+                 Stroke="{StaticResource Pink}" StrokeThickness="2" StrokeDashArray="3 3" Fill="Transparent" />
+        <Path x:Name="Lens" Fill="White">
+          <Path.Data>
+            <CombinedGeometry GeometryCombineMode="Intersect">
+              <CombinedGeometry.Geometry1>
+                <EllipseGeometry Center="70,62" RadiusX="60" RadiusY="60" />
+              </CombinedGeometry.Geometry1>
+              <CombinedGeometry.Geometry2>
+                <EllipseGeometry Center="150,62" RadiusX="60" RadiusY="60" />
+              </CombinedGeometry.Geometry2>
+            </CombinedGeometry>
+          </Path.Data>
+        </Path>
+      </Canvas>
+    </Grid>
+
+    <Grid Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock x:Name="MeName" FontFamily="{StaticResource Display}" FontSize="15" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="This PC" Foreground="{StaticResource Muted}" FontSize="12" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+        <TextBlock x:Name="TwinName" FontFamily="{StaticResource Display}" FontSize="15" TextAlignment="Right"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="TwinCaption" Foreground="{StaticResource Muted}" FontSize="12" TextAlignment="Right" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock x:Name="Status" Margin="0,18,0,0" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" />
+
+    <!-- QR: shown when not paired, or when adding a device -->
+    <StackPanel x:Name="QrBlock" Margin="0,16,0,0">
+      <Border Background="White" CornerRadius="22" Padding="18" HorizontalAlignment="Center">
+        <Image x:Name="Qr" Width="220" Height="220" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+      </Border>
+      <TextBlock x:Name="QrHint" Margin="0,14,0,0" TextWrapping="Wrap" TextAlignment="Center" />
+      <TextBlock x:Name="CodeText" Margin="0,8,0,0" FontFamily="{StaticResource Display}" FontSize="16"
+                 HorizontalAlignment="Center" Foreground="{StaticResource Cobalt}" />
+    </StackPanel>
+
+    <!-- Paired -->
+    <StackPanel x:Name="PairedBlock" Margin="0,16,0,0">
+      <Button x:Name="TestButton" Style="{StaticResource Pill}" Content="Send a test buzz" Click="Test_Click" />
+      <ItemsControl x:Name="DeviceList" Margin="0,18,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,10">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Ellipse Width="10" Height="10" Fill="{Binding Dot}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button x:Name="AddButton" Style="{StaticResource PillQuiet}" Content="Add a device" Margin="0,16,0,0" Click="Add_Click" />
+    </StackPanel>
+
+    <StackPanel Margin="0,18,0,0">
+      <CheckBox x:Name="PauseBox" Content="Pause notifications" Click="Pause_Click" />
+      <CheckBox x:Name="StartupBox" Content="Start with Windows" Click="Startup_Click" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+      <Button x:Name="RenameButton" Style="{StaticResource Link}" Content="Rename this PC" Click="Rename_Click" />
+      <Button x:Name="LeaveButton" Style="{StaticResource Link}" Content="Leave the group" Margin="16,0,0,0" Click="Leave_Click" />
+    </StackPanel>
+
+    <StackPanel x:Name="RenameBlock" Margin="0,10,0,0" Visibility="Collapsed">
+      <TextBox x:Name="NameBox" Padding="10,8" FontSize="14" BorderBrush="{StaticResource Line}" MaxLength="40" />
+      <Button Style="{StaticResource PillQuiet}" Content="Save name" Margin="0,10,0,0" Click="SaveName_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>
