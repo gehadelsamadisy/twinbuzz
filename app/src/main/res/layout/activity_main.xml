@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="6dp"
+            android:textSize="16sp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/enabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="Forward this phone's notifications"
+            android:textSize="16sp" />
+
+        <Button android:id="@+id/btnAccess" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Grant notification access" />
+        <TextView
+            android:id="@+id/accessHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="If Android says &quot;Restricted setting&quot;: open App info for Twinbuzz → ⋮ menu (top right) → Allow restricted settings, then try again."
+            android:textSize="13sp" />
+        <Button android:id="@+id/btnNotifPerm" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Allow showing notifications" />
+        <Button android:id="@+id/btnBattery" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Allow unrestricted battery" />
+
+        <Button android:id="@+id/btnCreate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Create pair code (first phone)" />
+        <Button android:id="@+id/btnEnter" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Enter pair code (second phone)" />
+        <Button android:id="@+id/btnShowCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Show pair code" />
+        <Button android:id="@+id/btnTest" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Send test notification" />
+        <Button android:id="@+id/btnApps" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Choose apps to forward" />
+        <Button android:id="@+id/btnName" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Device name" />
+        <Button android:id="@+id/btnServer" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Server" />
+        <Button android:id="@+id/btnUnpair" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Unpair" />
+    </LinearLayout>
+</ScrollView>
