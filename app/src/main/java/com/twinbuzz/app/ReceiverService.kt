@@ -207,6 +207,7 @@ class ReceiverService : Service() {
         if (p.type != "lv" && p.type != "rm" && Prefs.upsertDevice(p.from, p.deviceName, p.kind)) {
             if (p.type != "h") Events.paired(p.deviceName)
         }
+        if (!p.isFor(me)) return // the sender switched this device off
 
         when (p.type) {
             "n", "t" -> {

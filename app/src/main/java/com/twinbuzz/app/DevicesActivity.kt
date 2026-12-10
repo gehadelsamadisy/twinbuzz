@@ -8,8 +8,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 
-/** Everyone in the group; remove a device or add a new one. */
+/** Everyone in the group: choose who gets this phone's notifications, remove a device, add one. */
 class DevicesActivity : AppCompatActivity(), Events.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,28 +38,46 @@ class DevicesActivity : AppCompatActivity(), Events.Listener {
     private fun render() {
         val list = findViewById<LinearLayout>(R.id.list)
         list.removeAllViews()
-        row(list, Prefs.deviceName, "This phone", null)
-        Prefs.devices().forEach { d ->
+
+        val me = layoutInflater.inflate(R.layout.row_setting, list, false)
+        me.findViewById<TextView>(R.id.label).text = Prefs.deviceName
+        me.findViewById<TextView>(R.id.value).text = "This phone"
+        me.isClickable = false
+        list.addView(me)
+
+        Prefs.devices().forEach { d -> list.addView(deviceRow(list, d)) }
+    }
+
+    private fun deviceRow(parent: LinearLayout, d: Device): View {
+        val v = layoutInflater.inflate(R.layout.row_device, parent, false)
+        val sw = v.findViewById<MaterialSwitch>(R.id.sw)
+        val value = v.findViewById<TextView>(R.id.value)
+        v.findViewById<TextView>(R.id.label).text = d.name
+
+        fun show(on: Boolean) {
+            sw.isChecked = on
             val kind = if (d.kind == "pc") "Computer" else "Phone"
             val seen = if (d.seen > 0) DateUtils.getRelativeTimeSpanString(
                 d.seen, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS
             ).toString() else ""
-            row(list, d.name, listOf(kind, seen).filter { it.isNotEmpty() }.joinToString(", ")) { confirmRemove(d) }
+            value.text = listOf(kind, if (on) seen else "Not sending here").filter { it.isNotEmpty() }.joinToString(", ")
+            v.contentDescription = "${d.name}, " + if (on) "gets this phone's notifications" else "doesn't get this phone's notifications"
         }
-    }
+        show(Prefs.sendsTo(d.id))
 
-    private fun row(parent: LinearLayout, name: String, detail: String, onClick: (() -> Unit)?) {
-        val v = layoutInflater.inflate(R.layout.row_setting, parent, false)
-        v.findViewById<TextView>(R.id.label).text = name
-        v.findViewById<TextView>(R.id.value).text = detail
-        if (onClick != null) v.setOnClickListener { onClick() } else v.isClickable = false
-        parent.addView(v)
+        v.setOnClickListener {
+            val on = !Prefs.sendsTo(d.id)
+            Prefs.setSendsTo(d.id, on)
+            show(on)
+        }
+        v.setOnLongClickListener { confirmRemove(d); true }
+        return v
     }
 
     private fun confirmRemove(d: Device) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Remove ${d.name}?")
-            .setMessage("It stops receiving notifications from this group. The others keep working.")
+            .setTitle("Remove ${d.name} from the group?")
+            .setMessage("It stops getting notifications from every device in the group, and has to scan a QR code to come back. To only stop this phone sending to it, use the switch instead.")
             .setPositiveButton("Remove") { _, _ ->
                 Group.remove(this, d)
                 render()

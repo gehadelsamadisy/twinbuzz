@@ -34,10 +34,13 @@ object Sender {
 
     /** Same, but on the channel of [code] (used to bring a new device into the group). */
     fun sendOn(ctx: Context, code: String, payload: Payload) {
+        val skip = Prefs.skipDevices
+        val msg = if ((payload.type == "n" || payload.type == "t") && skip.isNotEmpty())
+            payload.copy(skip = skip.toList()) else payload
         val appCtx = ctx.applicationContext
         executor.execute {
             try {
-                val body = Crypto.encrypt(Pairing.key(code), payload.toJson())
+                val body = Crypto.encrypt(Pairing.key(code), msg.toJson())
                 val url = topicUrl(code)
                 if (!post(url, body)) SendWorker.enqueue(appCtx, url, body)
             } catch (e: Exception) {

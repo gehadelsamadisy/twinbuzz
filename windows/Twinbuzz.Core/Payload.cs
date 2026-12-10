@@ -30,6 +30,12 @@ public record Payload
     public string To { get; init; } = "";
     public string Kind { get; init; } = "";
     public string Code { get; init; } = "";
+    /// <summary>Devices the sender switched off: they ignore its notifications (n, t).</summary>
+    public IReadOnlyList<string> Skip { get; init; } = [];
+
+    /// <summary>False when the message is addressed to another device, or the sender switched this one off.</summary>
+    public bool IsFor(string deviceId) =>
+        (To.Length == 0 || To == deviceId) && !(Type is "n" or "t" && Skip.Contains(deviceId));
 
     public string ToJson(int maxBytes = 2800)
     {
@@ -53,6 +59,7 @@ public record Payload
             Put("reply", Reply.Length > 1000 ? Reply[..1000] : Reply);
             if (!Ok) o["ok"] = false;
             Put("icon", Icon); Put("to", To); Put("kind", Kind); Put("code", Code);
+            if (Skip.Count > 0) { var sk = new JsonArray(); foreach (var id in Skip) sk.Add(id); o["skip"] = sk; }
             var json = o.ToJsonString();
             if (Encoding.UTF8.GetByteCount(json) <= maxBytes || body.Length == 0) return json;
             body = body[..(int)(body.Length * 0.8)].TrimEnd() + "…";
@@ -82,6 +89,7 @@ public record Payload
                 Reply = Str("reply"),
                 Ok = o["ok"]?.GetValue<bool>() ?? true,
                 Icon = Str("icon"), To = Str("to"), Kind = Str("kind"), Code = Str("code"),
+                Skip = o["skip"] is JsonArray sa ? sa.Select(x => x?.GetValue<string>() ?? "").ToList() : [],
             };
         }
         catch

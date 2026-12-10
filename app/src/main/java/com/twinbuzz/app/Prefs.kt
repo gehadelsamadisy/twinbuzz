@@ -59,7 +59,20 @@ object Prefs {
     }
 
     @Synchronized
-    fun removeDevice(id: String) = saveDevices(devices().filter { it.id != id })
+    fun removeDevice(id: String) {
+        saveDevices(devices().filter { it.id != id })
+        skipDevices = skipDevices - id
+    }
+
+    /** Devices this phone does not send its notifications to (switched off on the Devices screen). */
+    var skipDevices: Set<String>
+        get() = sp.getStringSet("skip_devices", null)?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("skip_devices", HashSet(v)).apply()
+
+    fun sendsTo(id: String) = id !in skipDevices
+    fun setSendsTo(id: String, on: Boolean) {
+        skipDevices = if (on) skipDevices - id else skipDevices + id
+    }
 
     /**
      * Display name of the other side: "Galaxy A52", "Galaxy A52 + 2", or the name from the QR while
@@ -137,6 +150,7 @@ object Prefs {
             .putLong("paired_at", System.currentTimeMillis() / 1000 - 5)
             .remove("devices")
             .remove("last_msg_id")
+            .remove("skip_devices")
             .remove("icons_sent")
             .apply()
     }
@@ -152,7 +166,7 @@ object Prefs {
     }
 
     fun unpair() {
-        sp.edit().remove("code").remove("twin_name").remove("devices").remove("last_msg_id")
+        sp.edit().remove("code").remove("twin_name").remove("devices").remove("skip_devices").remove("last_msg_id")
             .remove("icons_sent").remove("paired_at").remove("last_buzz_at").apply()
     }
 }

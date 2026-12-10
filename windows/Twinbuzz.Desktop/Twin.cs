@@ -89,6 +89,7 @@ public sealed class Twin : IDisposable
         if (p.To.Length > 0 && p.To != me) return;
 
         if (p.Type is not ("lv" or "rm") && Upsert(p)) Paired?.Invoke(p.DeviceName);
+        if (!p.IsFor(me)) return; // the sending phone switched this PC off
 
         switch (p.Type)
         {

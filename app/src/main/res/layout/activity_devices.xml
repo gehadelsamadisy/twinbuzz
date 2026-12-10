@@ -33,7 +33,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Tap a device to remove it." />
+            android:text="Switch a device off to stop sending this phone\'s notifications to it. Its own notifications still come here. Long-press a device to remove it from the group." />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAdd"

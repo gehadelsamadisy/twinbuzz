@@ -18,7 +18,7 @@ No camera? Tap **Type a code instead** and type the code shown under the QR.
 
 ## More devices
 Any paired phone: **Add a device** → show or scan a QR code. Every device in the group gets every phone's notifications.
-**Devices** lists the group; tap one to remove it (the group gets a new key, so the removed device can no longer read anything).
+**Devices** lists the group. Each device has a switch: off means this phone stops sending its notifications there (instantly, no re-pairing). Long-press a device to remove it from the whole group (the group gets a new key, so it can no longer read anything).
 
 ## Choose apps
 **Apps** lists every app installed on the phone; switch off the ones you don't want forwarded.

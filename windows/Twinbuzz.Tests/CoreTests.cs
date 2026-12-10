@@ -61,6 +61,18 @@ public class CoreTests
     }
 
     [Fact]
+    public void SwitchedOffDevicesIgnoreNotifications()
+    {
+        var json = "{\"v\":2,\"type\":\"n\",\"from\":\"a\",\"dev\":\"Galaxy A52\",\"time\":1,\"skip\":[\"pc1\"]}";
+        var p = Payload.FromJson(json)!;
+        Assert.False(p.IsFor("pc1"));
+        Assert.True(p.IsFor("phone2"));
+        Assert.Equal(new[] { "pc1" }, Payload.FromJson(p.ToJson())!.Skip);
+        Assert.True((p with { Type = "h" }).IsFor("pc1")); // only notifications are skipped
+        Assert.False(new Payload { Type = "a", From = "x", To = "other" }.IsFor("pc1"));
+    }
+
+    [Fact]
     public void LongTextIsTrimmedToFit()
     {
         var p = new Payload { From = "a", DeviceName = "d", Text = new string('x', 10000) };

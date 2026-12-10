@@ -12,6 +12,7 @@ data class Act(val title: String, val input: Boolean, val label: String)
  *       a = run an action on the original, r = result of that action,
  *       j = join my group (code), rk = new group code (key = removed device), rm = you were removed, lv = leaving
  * to:   device id this message is for; empty = everyone in the group
+ * skip: devices the sender has switched off; they ignore its notifications (n, t)
  */
 data class Payload(
     val type: String,
@@ -31,7 +32,12 @@ data class Payload(
     val to: String = "",
     val kind: String = "",
     val code: String = "",
+    val skip: List<String> = emptyList(),
 ) {
+    /** False when the sender switched [deviceId] off for notifications. */
+    fun isFor(deviceId: String): Boolean =
+        (to.isEmpty() || to == deviceId) && !((type == "n" || type == "t") && deviceId in skip)
+
     /** ntfy turns messages over 4096 bytes into attachments, so keep the encrypted body well under that. */
     fun toJson(maxBytes: Int = 2800): String {
         val t = title.take(300)
@@ -57,6 +63,7 @@ data class Payload(
             if (to.isNotEmpty()) o.put("to", to)
             if (kind.isNotEmpty()) o.put("kind", kind)
             if (code.isNotEmpty()) o.put("code", code)
+            if (skip.isNotEmpty()) o.put("skip", JSONArray(skip))
             val json = o.toString()
             if (json.toByteArray(Charsets.UTF_8).size <= maxBytes || body.isEmpty()) return json
             body = body.take((body.length * 0.8).toInt()).trimEnd() + "…"
@@ -91,6 +98,7 @@ data class Payload(
                 to = o.optString("to"),
                 kind = o.optString("kind"),
                 code = o.optString("code"),
+                skip = o.optJSONArray("skip")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: emptyList(),
             )
         } catch (e: Exception) {
             null
